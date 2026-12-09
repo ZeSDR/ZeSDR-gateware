@@ -1,0 +1,15 @@
+# The gateware's packages, each at the version it was written against.
+# make venv installs them into .venv.
+
+# LiteX, its SoC builder and cores, with Migen, in which the gateware is
+# written.
+migen        @ git+https://github.com/m-labs/migen.git@e19524c963a8342952840983047557707fbe0b6a
+litex        @ git+https://github.com/enjoy-digital/litex.git@afed66238638fac1d1e13c3edd6568cdccea5356
+
+# The Ethernet core, and the serial link cores it requires.
+liteeth      @ git+https://github.com/enjoy-digital/liteeth.git@a54c730c323f271e5b5a33d48df54f6ce2d58c0a
+liteiclink   == 2025.4
+
+# The packet formats' readers (format_reader.py, the generated
+# zesdr_formats.py) and the spectrum datagram's packets.py.
+numpy        == 2.5.5
