@@ -1,0 +1,70 @@
+#
+# release.yml: builds each board's gateware release without the bitstream
+#
+# Copyright (c) 2026 Milosch Meriac <meriac@bitqan.ae>
+#    developed at Bitqan Systems Design (bitqan.ae)
+#         From Idea to Manufacturable Product
+#
+# Licensed under the Apache License, Version 2.0 (the "License");
+# you may not use this file except in compliance with the License.
+# You may obtain a copy of the License at
+#
+#     http://www.apache.org/licenses/LICENSE-2.0
+#
+# Unless required by applicable law or agreed to in writing, software
+# distributed under the License is distributed on an "AS IS" BASIS,
+# WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+# See the License for the specific language governing permissions and
+# limitations under the License.
+#
+# SPDX-License-Identifier: Apache-2.0
+#
+# One job per board of boards/, as its registry lists them (ARCH-125), on
+# GitHub's runner without Vivado: the packages, the Python environment, and
+# the release without the bitstream (make release-headers), kept as the run's
+# artifact. The release with the bitstream is built with Vivado and published
+# apart.
+
+name: release
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  # The boards, from boards/'s registry, as a JSON list for the matrix.
+  boards:
+    runs-on: ubuntu-latest
+    outputs:
+      boards: ${{ steps.list.outputs.boards }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+      - id: list
+        run: >-
+          python3 -c 'import json; from boards import BOARDS; print("boards=" + json.dumps(list(BOARDS)))'
+          >> "$GITHUB_OUTPUT"
+
+  headers:
+    needs: boards
+    strategy:
+      matrix:
+        board: ${{ fromJSON(needs.boards.outputs.boards) }}
+    runs-on: ubuntu-latest
+    steps:
+      # The whole history, so that git describe finds the version's tag.
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1  # v7.0.1
+        with:
+          fetch-depth: 0
+      - run: sudo apt-get update && make depend APT_FLAGS=-y
+      - run: make venv
+      - run: make release-headers BOARD=${{ matrix.board }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9  # v7.0.2
+        with:
+          name: zesdr-gateware-${{ matrix.board }}-headers
+          path: build/release/*-headers.tar.bz2
+          if-no-files-found: error
